@@ -7,9 +7,9 @@ namespace VantageTradingDesk.Infrastructure.DataAccess;
 
 public partial class VantageDbContext : DbContext
 {
-    public VantageDbContext()
-    {
-    }
+    //public VantageDbContext()
+    //{
+    //}
 
     public VantageDbContext(DbContextOptions<VantageDbContext> options)
         : base(options)
