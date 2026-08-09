@@ -9,6 +9,8 @@ using System.Xml.XPath;
 using VantageTradingDesk.Domain;
 using VantageTradingDesk.Domain.enums;
 using VantageTradingDesk.Infrastructure.DataAccess;
+using VantageTradingDesk.Infrastructure.Models;
+using Trade = VantageTradingDesk.Domain.Trade;
 
 
 
@@ -212,6 +214,53 @@ namespace VantageTradingDesk.Infrastructure.Repository.TradeRepository
             if (wasClosed) conn.Close();
             return result;
         }
+
+        public async Task<List<VwTradeLedger>> GetFilteredTrades(string? securityId, int? traderId,string? assetClass, string? category, string? buySell, DateTime? from, DateTime? to)
+        {
+            var query = _context.VwTradeLedgers.AsQueryable();
+
+            if (!string.IsNullOrEmpty(securityId)) query = query.Where(t => t.SecurityId == securityId);
+            if (traderId.HasValue) query = query.Where(t => t.TraderId == traderId);
+            if (!string.IsNullOrEmpty(assetClass)) query = query.Where(t => t.AssetClass == assetClass);
+            if (!string.IsNullOrEmpty(category)) query = query.Where(t => t.Category == category);
+            if (!string.IsNullOrEmpty(buySell)) query = query.Where(t => t.BuySell == buySell);
+            //if (from.HasValue) query = query.Where(t => t.TradeDate >= from.Value.DateTime);
+            //if (to.HasValue) query = query.Where(t => t.TradeDate <= to.Value.DateTime);
+            if (from.HasValue)
+            {
+                var fromDate = DateOnly.FromDateTime(from.Value);
+                query = query.Where(t => t.TradeDate >= fromDate);
+            }
+
+            if (to.HasValue)
+            {
+                var toDate = DateOnly.FromDateTime(to.Value);
+                query = query.Where(t => t.TradeDate <= toDate);
+            }
+            return await query.OrderByDescending(t => t.TradeDate).ToListAsync();
+        }
+
+        public async Task<List<(DateTime PriceDate, decimal ClosePrice)>> GetPriceHistory(string securityId, DateTime asOfDate)
+        {
+            var result = new List<(DateTime, decimal)>();
+            var conn = _context.Database.GetDbConnection();
+            bool wasClosed = conn.State == System.Data.ConnectionState.Closed;
+            if (wasClosed) await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT PriceDate, ClosePrice FROM EOD_Prices WHERE SecurityID = @SecurityID AND PriceDate <= @AsOfDate ORDER BY PriceDate ASC";
+            cmd.Parameters.Add(new SqlParameter("@SecurityID", securityId));
+            cmd.Parameters.Add(new SqlParameter("@AsOfDate", asOfDate));
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                //result.Add((reader.GetDateTime(0), reader.GetDecimal(1)));
+                result.Add((reader.GetDateTime(0), Convert.ToDecimal(reader.GetValue(1))));
+
+            if (wasClosed) conn.Close();
+            return result;
+        }
+
 
     }
 }

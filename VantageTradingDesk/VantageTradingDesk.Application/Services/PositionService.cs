@@ -73,5 +73,36 @@ namespace VantageTradingDesk.Application.Services
             return results;
         }
 
+        public async Task<List<DailyPnLPoint>> GetDailyPnLSeries(string securityId, DateTime asOfDate)
+        {
+            var result = await GetPnL(securityId, asOfDate);
+            var priceHistory = await _repo.GetPriceHistory(securityId, asOfDate);
+
+            var points = new List<DailyPnLPoint>();
+
+            foreach (var (priceDate, closePrice) in priceHistory)
+            {
+                var stepAsOf = result.Trace
+                    .Where(s => s.Trade.TradeDate <= priceDate)
+                    .OrderByDescending(s => s.Trade.TradeDate)
+                    .ThenByDescending(s => s.Trade.TradeId)
+                    .FirstOrDefault();
+
+                decimal netQty = stepAsOf?.NetQuantity ?? 0;
+                decimal avgCost = stepAsOf?.AverageCost ?? 0;
+                decimal realized = stepAsOf?.RealizedPnL ?? 0;
+                decimal unrealized = (closePrice - avgCost) * netQty;
+                decimal total = realized + unrealized;
+
+                points.Add(new DailyPnLPoint(priceDate, closePrice, netQty,
+                    Math.Round(avgCost, 2), Math.Round(realized, 2),
+                    Math.Round(unrealized, 2), Math.Round(total, 2)));
+            }
+
+            return points;
+        }
+
+
+
     }
 }

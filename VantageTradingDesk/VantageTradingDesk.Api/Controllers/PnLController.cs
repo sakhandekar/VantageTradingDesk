@@ -53,5 +53,35 @@ namespace VantageTradingDesk.Api.Controllers
             return Ok(dtos);
         }
 
+
+        [HttpGet("{securityId}/trace")]
+        public async Task<ActionResult<PnLTraceDto>> GetTrace(string securityId, [FromQuery] DateTime asOfDate)
+        {
+            var r = await _service.GetPnL(securityId, asOfDate); // same call as GetPnL — nothing new computed
+
+            var steps = r.Trace.Select(s => new TraceStepDto(
+                s.Trade.TradeId, s.Trade.TradeDate, s.Trade.Type.ToString().ToUpper(),
+                s.Trade.Quantity, s.Trade.Price,
+                s.NetQuantity, Math.Round(s.AverageCost, 4), Math.Round(s.RealizedPnL, 2)
+            )).ToList();
+
+            return Ok(new PnLTraceDto(
+                r.SecurityId, r.NetQuantity, Math.Round(r.AverageCost, 2), Math.Round(r.RealizedPnL, 2),
+                r.UnrealizedPnL.HasValue ? Math.Round(r.UnrealizedPnL.Value, 2) : null,
+                r.TotalPnL.HasValue ? Math.Round(r.TotalPnL.Value, 2) : null,
+                r.Flags, steps
+            ));
+        }
+
+        [HttpGet("{securityId}/daily")]
+        public async Task<ActionResult<DailyPnLSeriesDto>> GetDailySeries(string securityId, [FromQuery] DateTime asOfDate)
+        {
+            var points = await _service.GetDailyPnLSeries(securityId, asOfDate);
+            var dtoPoints = points.Select(p => new DailyPnLPointDto(
+                p.Date, p.ClosePrice, p.NetQuantity, p.AverageCost, p.RealizedPnL, p.UnrealizedPnL, p.TotalPnL
+            )).ToList();
+            return Ok(new DailyPnLSeriesDto(securityId, dtoPoints));
+        }
+
     }
 }
