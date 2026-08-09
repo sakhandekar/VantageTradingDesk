@@ -16,7 +16,7 @@ namespace VantageTradingDesk.Domain
         public void ApplyBuy(decimal qty, decimal price)
         {
             var newQty = NetQuantity + qty;
-            AverageCost = newQty == 0 ? 0 : Math.Round(((NetQuantity * AverageCost) + (qty * price)) / newQty,2);
+            AverageCost = newQty == 0 ? 0 : Math.Round(((NetQuantity * AverageCost) + (qty * price)) / newQty,4);
             NetQuantity = newQty;
         }
 

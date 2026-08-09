@@ -21,7 +21,7 @@ namespace VantageTradingDesk.Tests
         };
 
             var engine = new PnLCalculationEngine();
-            var result = engine.Calculate(trades, latestPrice: 58);
+            var result = engine.Calculate("TEST", trades, latestPrice: 58);
 
             Assert.Equal(70, result.NetQuantity);
             Assert.Equal(51.67m, Math.Round(result.AverageCost, 2));
@@ -34,11 +34,11 @@ namespace VantageTradingDesk.Tests
         public void EmptyTradeList_DoesNotCrash()
         {
             var engine = new PnLCalculationEngine();
-            var result = engine.Calculate(new List<Trade>(), null);
+            var result = engine.Calculate("TEST", new List<Trade>(), null);
             Assert.Equal(0, result.NetQuantity);
             Assert.Equal(0, result.AverageCost);
             Assert.Null(result.UnrealizedPnL);
         }
-    }
 
-}
+    }
+    }
