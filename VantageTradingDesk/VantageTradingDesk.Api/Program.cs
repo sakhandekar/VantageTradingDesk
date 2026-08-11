@@ -1,5 +1,8 @@
 
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
+using Serilog.Events;
 using VantageTradingDesk.Application.Services;
 using VantageTradingDesk.Infrastructure.DataAccess;
 using VantageTradingDesk.Infrastructure.Repository.TradeRepository;
@@ -11,6 +14,19 @@ namespace VantageTradingDesk.Api
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
+            Log.Logger = new LoggerConfiguration()
+             .MinimumLevel.Information()
+             // Suppress ASP.NET Core framework noise (only show Warnings/Errors for infrastructure)
+             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+             .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+             .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+             // Keep full Information logging for your trading app services
+             .MinimumLevel.Override("VantageTradingDesk", LogEventLevel.Information)
+             .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+             .CreateLogger();
+
+            builder.Host.UseSerilog();
 
             // Add services to the container.
 
@@ -31,7 +47,18 @@ namespace VantageTradingDesk.Api
 
 
             var app = builder.Build();
-            Console.WriteLine("Got conn string" + builder.Configuration.GetConnectionString("VantageDbString"));
+            //Console.WriteLine("Got conn string" + builder.Configuration.GetConnectionString("VantageDbString"));
+
+            app.UseExceptionHandler(errApp => errApp.Run(async context =>
+            {
+                var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+                var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogError(exceptionHandlerPathFeature?.Error, "Unhandled exception on {Path}", context.Request.Path);
+
+                context.Response.StatusCode = 500;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { error = "An unexpected error occurred." });
+            }));
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -49,7 +76,16 @@ namespace VantageTradingDesk.Api
 
             app.MapControllers();
 
-            app.Run();
+            //app.Run();
+
+            try
+            {
+                app.Run();
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
         }
     }
 }
