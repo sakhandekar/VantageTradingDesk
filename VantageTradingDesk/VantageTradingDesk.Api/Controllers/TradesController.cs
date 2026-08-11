@@ -17,10 +17,15 @@ namespace VantageTradingDesk.Api.Controllers
             [FromQuery] string? category, [FromQuery] string? buySell,
             [FromQuery] DateTime? from, [FromQuery] DateTime? to)
         {
+            if (from.HasValue && to.HasValue && from > to)
+            {
+                return BadRequest(new { message = "'From' date cannot be after 'To' date." });
+            }
+
             var rows = await _service.GetTrades(securityId, traderId, assetClass, category, buySell, from, to);
             var dtos = rows.Select(r => new TradeDto(r.TradeId, r.TradeDate, r.TraderName, r.SecurityId, r.SecurityName, r.AssetClass, r.Category, r.BuySell, r.Quantity, r.Price)).ToList();
+
             return Ok(dtos);
         }
     }
-
 }
