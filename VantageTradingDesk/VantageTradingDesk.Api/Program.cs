@@ -16,15 +16,20 @@ namespace VantageTradingDesk.Api
             var builder = WebApplication.CreateBuilder(args);
 
             Log.Logger = new LoggerConfiguration()
-             .MinimumLevel.Information()
-             // Suppress ASP.NET Core framework noise (only show Warnings/Errors for infrastructure)
-             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-             .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
-             .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
-             // Keep full Information logging for your trading app services
-             .MinimumLevel.Override("VantageTradingDesk", LogEventLevel.Information)
-             .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
-             .CreateLogger();
+            .MinimumLevel.Information()
+            // Suppress framework noise
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+            .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+            .MinimumLevel.Override("VantageTradingDesk", LogEventLevel.Information)
+            // Output 1: Console
+            .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+            // Output 2: Daily Log File
+            .WriteTo.File(
+                path: "logs/vantage-.log",
+                rollingInterval: RollingInterval.Day,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
+            .CreateLogger();
 
             builder.Host.UseSerilog();
 
