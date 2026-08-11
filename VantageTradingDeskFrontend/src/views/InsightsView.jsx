@@ -76,7 +76,7 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+            legend: { labels: { color: '#94a3b8', font: { size: 13 } } } // Increased font size
           },
           scales: {
             x: { ticks: { color: '#64748b' }, grid: { display: false } },
@@ -102,7 +102,7 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 } } },
+            legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 13 } } }, // Increased font size
             tooltip: {
               callbacks: {
                 label: (ctx) => `${ctx.label}: ${ctx.raw}%`
@@ -146,7 +146,7 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+            legend: { labels: { color: '#94a3b8', font: { size: 13 } } } // Increased font size
           },
           scales: {
             x: { ticks: { color: '#64748b' }, grid: { display: false } },
@@ -173,15 +173,15 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
       {/* Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <span className="text-xs text-slate-500 font-medium">Total Realized PnL</span>
+          <span className="text-sm text-slate-500 font-medium">Total Realized PnL</span>
           <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{fmtPnL(summaryMetrics.realized)}</div>
         </div>
         <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <span className="text-xs text-slate-500 font-medium">Total Unrealized PnL</span>
+          <span className="text-sm text-slate-500 font-medium">Total Unrealized PnL</span>
           <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{fmtPnL(summaryMetrics.unrealized)}</div>
         </div>
         <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <span className="text-xs text-slate-500 font-medium">Aggregated Net PnL</span>
+          <span className="text-sm text-slate-500 font-medium">Aggregated Net PnL</span>
           <div className="text-xl font-bold font-mono text-cyan-600 dark:text-cyan-400 mt-1">{fmtPnL(summaryMetrics.total)}</div>
         </div>
       </div>
@@ -189,23 +189,23 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
       {/* Grid: Bar Chart & Donut Chart */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">Realized vs Unrealized PnL per Security</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">Realized vs Unrealized PnL per Security</h3>
           <div className="h-64">
             {pnlList.length > 0 ? (
               <canvas ref={barRef}></canvas>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">No PnL records returned for asOfDate {asOfDate}</div>
+              <div className="h-full flex items-center justify-center text-sm text-slate-400">No PnL records returned for asOfDate {asOfDate}</div>
             )}
           </div>
         </div>
 
         <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">Portfolio Asset Allocation (%)</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">Portfolio Asset Allocation (%)</h3>
           <div className="h-64 flex justify-center items-center">
             {assetAllocation.labels.length > 0 ? (
               <canvas ref={donutRef}></canvas>
             ) : (
-              <div className="text-xs text-slate-400">No trade records available to calculate allocation.</div>
+              <div className="text-sm text-slate-400">No trade records available to calculate allocation.</div>
             )}
           </div>
         </div>
@@ -214,13 +214,13 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
       {/* Line Chart with Real Backend Security Dropdown */}
       <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Daily Historical PnL Progression</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Daily Historical PnL Progression</h3>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Security:</span>
+            <span className="text-sm text-slate-500">Security:</span>
             <select
               value={selectedSecurity}
               onChange={e => setSelectedSecurity(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
+              className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm rounded-lg px-3 py-1.5 text-slate-800 dark:text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
             >
               {pnlList.map(p => (
                 <option key={p.securityId} value={p.securityId}>{p.securityId}</option>
@@ -232,13 +232,13 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
         <div className="h-64 relative">
           {loadingSeries && (
             <div className="absolute inset-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-10">
-              <span className="text-xs font-mono text-cyan-500">Fetching daily series...</span>
+              <span className="text-sm font-mono text-cyan-500">Fetching daily series...</span>
             </div>
           )}
           {dailySeries.length > 0 ? (
             <canvas ref={lineRef}></canvas>
           ) : (
-            <div className="h-full flex items-center justify-center text-xs text-slate-400">
+            <div className="h-full flex items-center justify-center text-sm text-slate-400">
               No daily PnL series points returned for {selectedSecurity} on {asOfDate}.
             </div>
           )}
