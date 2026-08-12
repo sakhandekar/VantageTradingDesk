@@ -6,6 +6,7 @@ import PositionsView from './views/PositionsView';
 import PnlView from './views/PnlView';
 import TraceView from './views/TraceView';
 import InsightsView from './views/InsightsView';
+import SecuritiesView from './views/SecuritiesView';
 
 import { getTrades } from './api/trades';
 import { getAllPnL, getTrace, getDailyPnLSeries } from './api/pnl';
@@ -103,13 +104,13 @@ export default function App() {
           )}
 
           {activeTab === 'blotter' && <BlotterView trades={trades} filters={filters} setFilters={setFilters} />}
-          {activeTab === 'positions' && <PositionsView pnlList={pnlList} onViewTrace={handleViewTrace} />}
           {activeTab === 'pnl' && <PnlView pnlList={pnlList} summaryMetrics={summaryMetrics} onViewTrace={handleViewTrace} />}
           {activeTab === 'trace' && <TraceView traceData={traceData} selectedSecurity={selectedSecurityForTrace} setSelectedSecurity={setSelectedSecurityForTrace} />}
           {/* {activeTab === 'insights' && <InsightsView summaryMetrics={summaryMetrics} dailySeries={dailySeries} pnlList={pnlList} />} */}
           {activeTab === 'insights' && (
           <InsightsView summaryMetrics={summaryMetrics} pnlList={pnlList} trades={trades} asOfDate={asOfDate} />
           )}
+          {activeTab === 'securities' && <SecuritiesView />}
         </main>
       </div>
     </div>
