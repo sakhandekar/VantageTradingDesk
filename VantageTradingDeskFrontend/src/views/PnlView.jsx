@@ -57,7 +57,7 @@ export default function PnlView({ pnlList, summaryMetrics, onViewTrace }) {
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{mappedName}</div>
                   </td>
                   <td className="py-3.5 px-4 text-right font-mono">{fmtNum(p.netQuantity)}</td>
-                  <td className="py-3.5 px-4 text-right font-mono">${fmtNum(p.averageCost)}</td>
+                  <td className="py-3.5 px-4 text-right font-mono">{fmtNum(p.averageCost)}</td>
                   <td className={`py-3.5 px-4 text-right font-mono font-medium ${p.realizedPnL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{fmtPnL(p.realizedPnL)}</td>
                   <td className={`py-3.5 px-4 text-right font-mono font-medium ${p.unrealizedPnL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{fmtPnL(p.unrealizedPnL)}</td>
                   <td className={`py-3.5 px-4 text-right font-mono font-bold ${p.totalPnL >= 0 ? 'text-emerald-600 dark:text-cyan-400' : 'text-rose-600 dark:text-rose-400'}`}>{fmtPnL(p.totalPnL)}</td>

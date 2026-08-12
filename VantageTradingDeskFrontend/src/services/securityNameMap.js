@@ -11,3 +11,11 @@ export const securityNameMap = {
   'BD02': 'HDFC Ltd 8.10% NCD 2028',
   'BD03': 'Tata Capital 7.85% NCD 2029'
 };
+
+export const traderNameMap = {
+  '1': 'Aditya Rao',
+  '2': 'Meera Joshi',
+  '3': 'Karan Mehta',
+  '4': 'Fatima Sheikh',
+  '5': 'Arjun Desai'
+};

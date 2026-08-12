@@ -1,15 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { fmtNum } from '../services/api';
+import { securityNameMap, traderNameMap } from '../services/securityNameMap';
 
 export default function BlotterView({ trades, filters, setFilters }) {
   const [sortConfig, setSortConfig] = useState({ key: 'tradeId', direction: 'desc' });
 
-  // Restrict sorting exclusively to tradeId, quantity, and price
+  // Restrict sorting exclusively to tradeId, quantity, price, and tradeDate
   const allowedSortKeys = ['tradeId', 'quantity', 'price', 'tradeDate'];
 
-  // 1. ADDED: Pagination State
+  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15; // You can change how many rows appear per page
+  const itemsPerPage = 15;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -25,23 +26,85 @@ export default function BlotterView({ trades, filters, setFilters }) {
     setSortConfig({ key, direction });
   };
 
-  // Sort returned trades batch locally
-  // 1. UPDATED: Filter first, then sort
+  // Dedicated Reset Handler
+  const handleReset = () => {
+    setFilters({
+      securityId: '',
+      securityName: '',
+      traderId: 'All',
+      assetClass: 'All',
+      category: '',
+      buySell: 'All',
+      from: '',
+      to: ''
+    });
+    setCurrentPage(1);
+  };
+
+  // FULL FRONTEND FILTERING & SORTING
   const sortedTrades = useMemo(() => {
     if (!trades || !Array.isArray(trades)) return [];
     
-    // Start with a copy of all trades fetched from the backend
     let processedTrades = [...trades];
 
-    // CLIENT-SIDE FILTERING: If a securityName filter exists, filter the array locally
-    if (filters.securityName) {
-      const searchLower = filters.securityName.toLowerCase();
+    // 1. securityId Filter (requires >= 2 characters)
+    if (filters.securityId && filters.securityId.trim().length >= 2) {
+      const search = filters.securityId.trim().toLowerCase();
       processedTrades = processedTrades.filter((t) => 
-        t.securityName && t.securityName.toLowerCase().includes(searchLower)
+        t.securityId && t.securityId.toLowerCase().includes(search)
       );
     }
 
-    // SORTING: Sort the filtered array
+    // 2. securityName Filter (requires >= 3 characters)
+    if (filters.securityName && filters.securityName.trim().length >= 3) {
+      const search = filters.securityName.trim().toLowerCase();
+      processedTrades = processedTrades.filter((t) => {
+        const resolvedName = t.securityName || securityNameMap?.[t.securityId] || '';
+        return resolvedName.toLowerCase().includes(search);
+      });
+    }
+
+    // 3. traderId Filter (Dropdown selection)
+    if (filters.traderId && filters.traderId !== 'All') {
+      processedTrades = processedTrades.filter((t) => 
+        String(t.traderId) === String(filters.traderId) ||
+        String(t.traderName) === String(traderNameMap?.[filters.traderId] || filters.traderId)
+      );
+    }
+
+    // 4. assetClass Filter (Dropdown selection)
+    if (filters.assetClass && filters.assetClass !== 'All') {
+      processedTrades = processedTrades.filter((t) => t.assetClass === filters.assetClass);
+    }
+
+    // 5. category Filter (requires >= 3 characters)
+    if (filters.category && filters.category.trim().length >= 3) {
+      const search = filters.category.trim().toLowerCase();
+      processedTrades = processedTrades.filter((t) => 
+        t.category && t.category.toLowerCase().includes(search)
+      );
+    }
+
+    // 6. buySell Filter (Dropdown selection)
+    if (filters.buySell && filters.buySell !== 'All') {
+      processedTrades = processedTrades.filter((t) => t.buySell === filters.buySell);
+    }
+
+    // 7. Date "from" Filter
+    if (filters.from) {
+      const fromTime = new Date(filters.from).getTime();
+      processedTrades = processedTrades.filter((t) => t.tradeDate && new Date(t.tradeDate).getTime() >= fromTime);
+    }
+
+    // 8. Date "to" Filter
+    if (filters.to) {
+      const toDate = new Date(filters.to);
+      toDate.setHours(23, 59, 59, 999);
+      const toTime = toDate.getTime();
+      processedTrades = processedTrades.filter((t) => t.tradeDate && new Date(t.tradeDate).getTime() <= toTime);
+    }
+
+    // SORTING
     return processedTrades.sort((a, b) => {
       let aVal = a[sortConfig.key];
       let bVal = b[sortConfig.key];
@@ -62,9 +125,9 @@ export default function BlotterView({ trades, filters, setFilters }) {
       if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [trades, sortConfig, filters.securityName]);
+  }, [trades, sortConfig, filters]);
 
-  // 3. ADDED: Slice the sorted array to get only the current page's data
+  // Paginated View Slice
   const totalPages = Math.ceil(sortedTrades.length / itemsPerPage);
   const paginatedTrades = sortedTrades.slice(
     (currentPage - 1) * itemsPerPage,
@@ -112,56 +175,62 @@ export default function BlotterView({ trades, filters, setFilters }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Trade Blotter</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Live order execution records fetched from backend.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">View and filter all completed transactions</p>
         </div>
         <div className="text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-200 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700">
-          Backend Records: <strong className="text-slate-900 dark:text-slate-100 font-semibold">{sortedTrades.length}</strong>
+          Number of trades: <strong className="text-slate-900 dark:text-slate-100 font-semibold">{sortedTrades.length}</strong>
         </div>
       </div>
 
-      {/* BACKEND API FILTER RAIL */}
+      {/* FRONTEND FILTER RAIL */}
       <div className="p-4 bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Query Parameters</div>
+        <div className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filters</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5">
-          {/* securityId (query) */}
+          
+          {/* securityId */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">securityId</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Security Id</label>
             <input
               type="text"
-              placeholder="e.g. EQ01"
+              placeholder="Min 2 chars..."
               value={filters.securityId || ''}
               onChange={e => setFilters({ ...filters, securityId: e.target.value })}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-500"
             />
           </div>
 
-          {/* securityName (local filter) */}
+          {/* securityName */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">securityName</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Security Name</label>
             <input
               type="text"
-              placeholder="e.g. Apple"
+              placeholder="Min 3 chars..."
               value={filters.securityName || ''}
               onChange={e => setFilters({ ...filters, securityName: e.target.value })}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-500"
             />
           </div>
 
-          {/* traderId (query) */}
+          {/* traderId */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">traderId</label>
-            <input
-              type="text"
-              placeholder="e.g. 101"
-              value={filters.traderId || ''}
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Trader Name</label>
+            <select
+              value={filters.traderId || 'All'}
               onChange={e => setFilters({ ...filters, traderId: e.target.value })}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-500"
-            />
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer"
+            >
+              <option value="All">All Traders</option>
+              {traderNameMap && Object.entries(traderNameMap).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name} ({id})
+                </option>
+              ))}
+            </select>
           </div>
 
-          {/* assetClass (query) */}
+          {/* assetClass */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">assetClass</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Asset Class</label>
             <select
               value={filters.assetClass || 'All'}
               onChange={e => setFilters({ ...filters, assetClass: e.target.value })}
@@ -174,21 +243,21 @@ export default function BlotterView({ trades, filters, setFilters }) {
             </select>
           </div>
 
-          {/* category (query) */}
+          {/* category */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">category</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Category</label>
             <input
               type="text"
-              placeholder="e.g. Prop Traded"
+              placeholder="Min 3 chars..."
               value={filters.category || ''}
               onChange={e => setFilters({ ...filters, category: e.target.value })}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-500"
             />
           </div>
 
-          {/* buySell (query) */}
+          {/* buySell */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">buySell</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">Buy/Sell</label>
             <select
               value={filters.buySell || 'All'}
               onChange={e => setFilters({ ...filters, buySell: e.target.value })}
@@ -200,9 +269,9 @@ export default function BlotterView({ trades, filters, setFilters }) {
             </select>
           </div>
 
-          {/* from (date-time query) */}
+          {/* from */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">from</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">From Date</label>
             <input
               type="date"
               value={filters.from || ''}
@@ -211,9 +280,9 @@ export default function BlotterView({ trades, filters, setFilters }) {
             />
           </div>
 
-          {/* to (date-time query) */}
+          {/* to */}
           <div>
-            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">to</label>
+            <label className="text-xs text-slate-600 dark:text-slate-400 font-medium block mb-1">To Date</label>
             <input
               type="date"
               value={filters.to || ''}
@@ -222,10 +291,10 @@ export default function BlotterView({ trades, filters, setFilters }) {
             />
           </div>
 
-          {/* Reset Filters */}
+          {/* Reset Action */}
           <div className="flex items-end">
             <button
-              onClick={() => setFilters({ securityId: '', traderId: '', assetClass: 'All', category: '', buySell: 'All', from: '', to: '' })}
+              onClick={handleReset}
               className="w-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm py-1.5 rounded-lg transition font-medium border border-slate-300 dark:border-slate-700"
             >
               Reset
@@ -253,33 +322,41 @@ export default function BlotterView({ trades, filters, setFilters }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-sm">
-              {paginatedTrades.map((t) => (
-                <tr key={t.tradeId} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                  <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-cyan-400">{t.tradeId}</td>
-                  <td className="py-3.5 px-4 font-mono text-slate-800 dark:text-slate-200 font-medium">{t.tradeDate}</td>
-                  <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-slate-100">{t.traderName}</td>
-                  <td className="py-3.5 px-4 font-bold font-mono text-slate-900 dark:text-slate-100">{t.securityId}</td>
-                  <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">{t.securityName || t.securityId}</td>
-                  <td className="py-3.5 px-4">
-                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${getAssetClassBadge(t.assetClass)}`}>
-                      {t.assetClass}
-                    </span>
+              {paginatedTrades.length === 0 ? (
+                <tr>
+                  <td colSpan="10" className="py-12 text-center text-slate-500 dark:text-slate-400 font-medium">
+                    No data found matching your filter.
                   </td>
-                  <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">{t.category}</td>
-                  <td className="py-3.5 px-4">
-                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${t.buySell === 'BUY' ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-500/30'}`}>
-                      {t.buySell}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right font-mono font-medium text-slate-900 dark:text-slate-100">{fmtNum(t.quantity)}</td>
-                  <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-slate-100">${fmtNum(t.price)}</td>
                 </tr>
-              ))}
+              ) : (
+                paginatedTrades.map((t) => (
+                  <tr key={t.tradeId} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-cyan-400">{t.tradeId}</td>
+                    <td className="py-3.5 px-4 font-mono text-slate-800 dark:text-slate-200 font-medium">{t.tradeDate}</td>
+                    <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-slate-100">{t.traderName || traderNameMap?.[t.traderId] || t.traderId}</td>
+                    <td className="py-3.5 px-4 font-bold font-mono text-slate-900 dark:text-slate-100">{t.securityId}</td>
+                    <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">{t.securityName || securityNameMap?.[t.securityId] || t.securityId}</td>
+                    <td className="py-3.5 px-4">
+                      <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${getAssetClassBadge(t.assetClass)}`}>
+                        {t.assetClass}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">{t.category}</td>
+                    <td className="py-3.5 px-4">
+                      <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${t.buySell === 'BUY' ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-500/30'}`}>
+                        {t.buySell}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono font-medium text-slate-900 dark:text-slate-100">{fmtNum(t.quantity)}</td>
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-slate-100">{fmtNum(t.price)}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
-        {/* Pagination Footer Component */}
+        {/* PAGINATION FOOTER */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
             <span className="text-sm text-slate-600 dark:text-slate-400">
@@ -303,7 +380,6 @@ export default function BlotterView({ trades, filters, setFilters }) {
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

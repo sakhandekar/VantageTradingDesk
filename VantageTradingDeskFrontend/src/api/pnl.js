@@ -9,7 +9,7 @@ export const fmtNum = (n) =>
 export const fmtPnL = (n) => {
   if (typeof n !== 'number') return '-';
   const prefix = n > 0 ? '+' : '';
-  return `${prefix}$${fmtNum(n)}`;
+  return fmtNum(n);
 };
 
 // API Endpoints

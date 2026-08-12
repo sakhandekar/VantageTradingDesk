@@ -150,7 +150,7 @@ export default function TraceView({ traceData, selectedSecurity, setSelectedSecu
         {/* 3. DYNAMIC COLORS & VALUES: Added the `< 0 ? red : green` logic and removed fmtPnL */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 font-mono mt-2">
           <div><span className="text-slate-400 block text-xs mb-1">NET QTY</span><span className="font-bold text-lg text-slate-900 dark:text-slate-100">{netQty !== undefined ? fmtNum(netQty) : '-'}</span></div>
-          <div><span className="text-slate-400 block text-xs mb-1">AVG COST</span><span className="font-bold text-lg text-slate-900 dark:text-slate-100">{avgCost !== undefined ? `$${fmtNum(avgCost)}` : '$-'}</span></div>
+          <div><span className="text-slate-400 block text-xs mb-1">AVG COST</span><span className="font-bold text-lg text-slate-900 dark:text-slate-100">{avgCost !== undefined ? `${fmtNum(avgCost)}` : '$-'}</span></div>
           <div><span className="text-slate-400 block text-xs mb-1">REALIZED PNL</span><span className={`font-bold text-lg ${realized < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>{realized !== undefined ? fmtNum(realized) : '-'}</span></div>
           <div><span className="text-slate-400 block text-xs mb-1">UNREALIZED PNL</span><span className={`font-bold text-lg ${unrealized < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>{unrealized !== undefined ? fmtNum(unrealized) : '-'}</span></div>
           <div><span className="text-slate-400 block text-xs mb-1">TOTAL PNL</span><span className={`font-bold text-lg ${total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>{total !== undefined ? fmtNum(total) : '-'}</span></div>
@@ -158,7 +158,7 @@ export default function TraceView({ traceData, selectedSecurity, setSelectedSecu
       </div>
 
       <div className="p-5 bg-white dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
-        <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Cost-Basis Stepper Ledger</h2>
+        <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Audit Trail</h2>
         
         {(!traceData || !traceData.steps || traceData.steps.length === 0) ? (
           <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-dashed border-slate-200 dark:border-slate-800">
@@ -182,9 +182,9 @@ export default function TraceView({ traceData, selectedSecurity, setSelectedSecu
                   <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 font-mono pt-1">
                     <div><span className="text-slate-400 text-xs block mb-1">SIDE</span><span className="font-bold text-base text-slate-900 dark:text-slate-100">{step.buySell}</span></div>
                     <div><span className="text-slate-400 text-xs block mb-1">QTY</span><span className="text-base text-slate-900 dark:text-slate-100">{fmtNum(step.quantity)}</span></div>
-                    <div><span className="text-slate-400 text-xs block mb-1">PRICE</span><span className="text-base text-slate-900 dark:text-slate-100">${fmtNum(step.price)}</span></div>
+                    <div><span className="text-slate-400 text-xs block mb-1">PRICE</span><span className="text-base text-slate-900 dark:text-slate-100">{fmtNum(step.price)}</span></div>
                     <div><span className="text-slate-400 text-xs block mb-1">RUNNING QTY</span><span className="text-base text-slate-900 dark:text-slate-100">{fmtNum(step.runningNetQuantity)}</span></div>
-                    <div><span className="text-slate-400 text-xs block mb-1">RUNNING AVG COST</span><span className="text-base text-slate-900 dark:text-slate-100">${fmtNum(step.runningAverageCost)}</span></div>
+                    <div><span className="text-slate-400 text-xs block mb-1">RUNNING AVG COST</span><span className="text-base text-slate-900 dark:text-slate-100">{fmtNum(step.runningAverageCost)}</span></div>
                     
                     {/* 4. DYNAMIC COLORS APPLIED TO LEDGER ROWS HERE AS WELL */}
                     <div><span className="text-slate-400 text-xs block mb-1">REALIZED PNL</span><span className={`text-base font-semibold ${step.runningRealizedPnL < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>{fmtNum(step.runningRealizedPnL)}</span></div>
