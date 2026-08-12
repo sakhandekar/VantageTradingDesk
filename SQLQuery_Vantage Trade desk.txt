@@ -1,0 +1,176 @@
+use [MyDB_sk]
+
+select * from [dbo].[EOD_Prices]
+select * from [dbo].[Securities]
+select * from [dbo].[Traders]
+select * from [dbo].[Trades]
+
+---traders constraints
+
+Alter table traders
+alter column tradername nvarchar(100)
+not null
+
+
+Alter table traders
+alter column desk nvarchar(100)
+not null
+
+---securities constraints
+
+Alter table Securities
+alter column securityname nvarchar(100)
+not null
+
+Alter table Securities
+alter column assetclass nvarchar(100)
+not null
+
+Alter table Securities
+alter column category nvarchar(100)
+not null
+
+Alter table Securities
+alter column startPrice decimal(18,4)
+not null
+
+Alter table Securities
+Add constraint CK_Securities_StartPrice
+check(startprice>0)
+
+Alter table Securities
+Add constraint CK_Securities_FaceValue
+check(facevalue is null or facevalue>0)
+
+
+---trades constraints
+
+Alter table trades
+alter column quantity int
+not null
+
+Alter table trades
+Add constraint CK_trades_price
+check(price>0)
+
+Alter table trades
+Add constraint CK_trades_quantity
+check(quantity>0)
+
+Alter table trades
+Add constraint CK_trades_buySell
+check(BuySell in ('BUY','SELL'))
+
+----Foreign keys
+
+Alter table Trades
+Add constraint FK_trades_Trader
+Foreign key (traderId)
+references Traders(traderid)
+
+Alter table Trades
+Add constraint FK_trades_Trader
+Foreign key (traderId)
+references Traders(traderid)
+
+Alter table Trades
+Add constraint FK_trades_Security
+Foreign key (securityId)
+references securities(securityid)
+
+
+Alter table Trades
+Add constraint FK_trades_Security
+Foreign key (securityId)
+references securities(securityid)
+
+
+Alter table EOD_Prices
+Add constraint FK_EODPrices_Security
+Foreign key (securityId)
+references securities(securityid)
+
+
+---Views
+
+CREATE VIEW vw_TradeLedger AS
+SELECT
+    t.TradeID,
+    t.TradeDate,
+    t.Quantity,
+    t.Price,
+    t.BuySell,
+    tr.TraderID,
+    tr.TraderName,
+    s.SecurityID,
+    s.SecurityName,
+    s.AssetClass,
+    s.Category
+FROM Trades t
+JOIN Traders tr ON tr.TraderID = t.TraderID
+JOIN Securities s ON s.SecurityID = t.SecurityID;
+
+select * from vw_TradeLedger
+
+----Stored procs
+
+CREATE PROCEDURE usp_GetTradesAsOf
+    @SecurityID VARCHAR(10),
+    @AsOfDate DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        TradeID,
+        TradeDate,
+        Quantity,
+        Price,
+        BuySell
+    FROM Trades
+    WHERE SecurityID = @SecurityID
+      AND TradeDate <= @AsOfDate
+    ORDER BY TradeDate ASC, TradeID ASC;
+END
+
+exec usp_GetTradesAsOf EQ05,'2026-03-26'
+
+CREATE PROCEDURE usp_GetAllTradesAsOf
+    @AsOfDate DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TradeID, TradeDate, SecurityID, Quantity, Price, BuySell
+    FROM Trades
+    WHERE TradeDate <= @AsOfDate
+    ORDER BY SecurityID, TradeDate ASC, TradeID ASC;
+END
+
+exec usp_GetAllTradesAsOf '2026-03-26'
+
+
+----Tabled values functions
+
+CREATE FUNCTION fn_LatestPrices (@AsOfDate DATE)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT p.SecurityID, p.ClosePrice, p.PriceDate
+    FROM EOD_Prices p
+    WHERE p.PriceDate = (
+        SELECT MAX(p2.PriceDate)
+        FROM EOD_Prices p2
+        WHERE p2.SecurityID = p.SecurityID
+          AND p2.PriceDate <= @AsOfDate
+    )
+);
+
+select * from fn_LatestPrices ('2026-03-26')
+
+----Indexes
+
+CREATE INDEX IX_Trades_SecurityId_TradeDate
+ON Trades(SecurityID, TradeDate)
+INCLUDE (TradeID, Quantity, Price, BuySell);
+
