@@ -45,6 +45,8 @@ namespace VantageTradingDesk.Api
             builder.Services.AddScoped<ITradeRepository, TradeRepository>();
             builder.Services.AddScoped<PositionService>();
             builder.Services.AddScoped<TradeBlotterService>();
+            builder.Services.AddScoped<SecurityService>();
+
 
             builder.Services.AddCors(o => o.AddPolicy("Dev", p =>
             p.WithOrigins("http://localhost:5173").AllowAnyMethod().AllowAnyHeader()));

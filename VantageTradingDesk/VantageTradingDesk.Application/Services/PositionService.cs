@@ -22,12 +22,18 @@ namespace VantageTradingDesk.Application.Services
             _logger = logger;
         }
 
-        public async Task<PositionResult> GetPnL(string securityId, DateTime asOfDate)
+        public async Task<PositionResult?> GetPnL(string securityId, DateTime asOfDate)
         {
             _logger.LogInformation("Calculating PnL for {SecurityId} as of {AsOfDate:yyyy-MM-dd}", securityId, asOfDate);
 
             var trades = await _repo.GetTradesAsOf(securityId, asOfDate);
-            if (trades == null || !trades.Any())
+            if (trades == null)
+            {
+                _logger.LogWarning("Security or trade history not found for {SecurityId} as of {AsOfDate:yyyy-MM-dd}", securityId, asOfDate);
+                return null; // Triggers 404 NotFound in PnLController
+            }
+
+            if (!trades.Any())
             {
                 _logger.LogWarning("No trades found for {SecurityId} as of {AsOfDate:yyyy-MM-dd}", securityId, asOfDate);
             }
