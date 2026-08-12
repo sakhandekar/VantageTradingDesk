@@ -167,7 +167,7 @@ export default function InsightsView({ summaryMetrics, pnlList = [], trades = []
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Portfolio Insights</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Live distribution analytics and daily historical PnL series from backend APIs.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Live distribution analytics and daily historical PnL series.</p>
       </div>
 
       {/* Summary Metrics */}

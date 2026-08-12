@@ -60,5 +60,5 @@ export const fmtNum = (n) => typeof n === 'number' ? n.toLocaleString('en-US', {
 export const fmtPnL = (n) => {
   if (typeof n !== 'number') return '-';
   const prefix = n > 0 ? '+' : '';
-  return `${prefix}$${fmtNum(n)}`;
+  return fmtNum(n);
 };

@@ -39,7 +39,7 @@ export default function App() {
     getTrades(filters)
       .then(data => setTrades(data))
       .catch(err => console.error("Error fetching trades:", err));
-  }, [filters]);
+  }, []);
 
   // Fetch PnL & Trace on Date or Security change
   useEffect(() => {
